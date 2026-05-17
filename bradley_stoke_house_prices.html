@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bradley Stoke House Prices & Trend Analysis</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface2: #1c2330;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --accent2: #3fb950;
+      --accent3: #f78166;
+      --accent4: #d2a8ff;
+      --accent5: #ffa657;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --heading: #f0f6fc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #0d1117 0%, #1a2332 50%, #0d1117 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 56px 40px 48px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 70% 50%, rgba(88,166,255,0.08) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .hero-inner { max-width: 1200px; margin: 0 auto; }
+    .hero-tag {
+      display: inline-block;
+      background: rgba(88,166,255,0.15);
+      border: 1px solid rgba(88,166,255,0.3);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 20px;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(28px, 4vw, 48px);
+      font-weight: 800;
+      color: var(--heading);
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero-sub {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 640px;
+      margin-bottom: 36px;
+    }
+    .hero-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .hero-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 28px;
+      min-width: 160px;
+    }
+    .hero-stat .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 6px; }
+    .hero-stat .value { font-size: 26px; font-weight: 700; color: var(--heading); }
+    .hero-stat .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .hero-stat.green .value { color: var(--accent2); }
+    .hero-stat.blue .value { color: var(--accent); }
+    .hero-stat.orange .value { color: var(--accent5); }
+    .hero-stat.purple .value { color: var(--accent4); }
+
+    /* ── Layout ── */
+    .main { max-width: 1200px; margin: 0 auto; padding: 40px 20px 80px; }
+    section { margin-bottom: 56px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-icon {
+      width: 32px; height: 32px;
+      background: rgba(88,166,255,0.15);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .section-header h2 { font-size: 22px; font-weight: 700; color: var(--heading); }
+    .section-header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Cards grid ── */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: var(--accent); }
+    .card-accent {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      border-radius: 14px 14px 0 0;
+    }
+    .card h3 { font-size: 15px; font-weight: 700; color: var(--heading); margin-bottom: 4px; }
+    .card .type-badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+    .card .price-main { font-size: 32px; font-weight: 800; color: var(--heading); }
+    .card .price-label { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .card .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card .stat-item { }
+    .card .stat-item .s-label { font-size: 11px; color: var(--muted); }
+    .card .stat-item .s-value { font-size: 14px; font-weight: 600; color: var(--text); }
+    .card .range-bar {
+      margin-top: 16px;
+      background: var(--surface2);
+      border-radius: 4px;
+      height: 6px;
+      position: relative;
+    }
+    .card .range-fill {
+      position: absolute;
+      height: 100%;
+      border-radius: 4px;
+    }
+    .card .range-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .card .tx-count {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .card .tx-count span { color: var(--accent); font-weight: 600; }
+
+    /* ── Trend chart ── */
+    .chart-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+    }
+    .chart-wrap canvas { width: 100% !important; }
+    .chart-legend {
+      display: flex;
+      gap: 20px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .legend-dot {
+      width: 12px; height: 12px;
+      border-radius: 50%;
+    }
+
+    /* ── Bedrooms table ── */
+    .beds-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .beds-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .beds-card-header {
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .beds-icon {
+      width: 36px; height: 36px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .beds-card-header h3 { font-size: 16px; font-weight: 700; color: var(--heading); }
+    .beds-card-header p { font-size: 12px; color: var(--muted); }
+    .beds-rows { padding: 8px 0; }
+    .beds-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .beds-row:last-child { border-bottom: none; }
+    .beds-row:hover { background: var(--surface2); }
+    .beds-row .br-type { font-size: 13px; color: var(--text); }
+    .beds-row .br-type small { display: block; font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .beds-row .br-price { font-size: 14px; font-weight: 700; color: var(--heading); text-align: right; }
+    .beds-row .br-price small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
+    /* ── YoY Trend ── */
+    .trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .trend-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 22px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .trend-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    .trend-card .t-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .trend-card .t-pct { font-size: 28px; font-weight: 800; }
+    .trend-card .t-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .up { color: var(--accent2); }
+    .stable { color: var(--accent5); }
+
+    /* ── Recent listings ── */
+    .listings-table { width: 100%; border-collapse: collapse; }
+    .listings-table thead tr { background: var(--surface2); }
+    .listings-table th {
+      padding: 12px 16px;
+      text-align: left;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .listings-table td {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .listings-table tr:hover td { background: var(--surface2); }
+    .listings-table .price-cell { font-weight: 700; color: var(--heading); font-size: 14px; }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .tag-det { background: rgba(88,166,255,0.15); color: var(--accent); }
+    .tag-semi { background: rgba(63,185,80,0.15); color: var(--accent2); }
+    .tag-ter { background: rgba(255,166,87,0.15); color: var(--accent5); }
+    .tag-flat { background: rgba(210,168,255,0.15); color: var(--accent4); }
+
+    /* ── Key observations ── */
+    .obs-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+    .obs-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+    .obs-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: rgba(88,166,255,0.15);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .obs-item h4 { font-size: 14px; font-weight: 700; color: var(--heading); margin-bottom: 4px; }
+    .obs-item p { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* ── Footer ── */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      background: var(--surface);
+    }
+    .footer a { color: var(--accent); text-decoration: none; }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .hero { padding: 36px 20px; }
+      .hero-stats { gap: 12px; }
+      .hero-stat { min-width: 140px; padding: 16px 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-tag">Land Registry + Rightmove · May 2026</div>
+    <h1>Bradley Stoke <span>House Prices</span><br>& Trend Analysis</h1>
+    <p class="hero-sub">
+      Comprehensive analysis of sold prices and current listings around Bailey's Court Primary School,
+      Breaches Gate, Bradley Stoke, Bristol BS32 · Data covers the BS32 postcode sector.
+    </p>
+    <div class="hero-stats">
+      <div class="hero-stat blue">
+        <div class="label">Detached Median</div>
+        <div class="value">£515k</div>
+        <div class="sub">36-month sold average</div>
+      </div>
+      <div class="hero-stat green">
+        <div class="label">Semi-Det Median</div>
+        <div class="value">£339k</div>
+        <div class="sub">36-month sold average</div>
+      </div>
+      <div class="hero-stat orange">
+        <div class="label">Terraced Median</div>
+        <div class="value">£280k</div>
+        <div class="sub">36-month sold average</div>
+      </div>
+      <div class="hero-stat purple">
+        <div class="label">Flats Median</div>
+        <div class="value">£210k</div>
+        <div class="sub">36-month sold average</div>
+      </div>
+      <div class="hero-stat">
+        <div class="label">Total Sales Analysed</div>
+        <div class="value">220</div>
+        <div class="sub">May 2023 – May 2026</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ═══════════════ SOLD PRICES BY TYPE ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">🏠</div>
+      <div>
+        <h2>Sold Prices by Property Type</h2>
+        <p>Land Registry Price Paid Data — BS32 sector · 36 months (May 2023 – May 2026)</p>
+      </div>
+    </div>
+    <div class="cards">
+
+      <!-- Detached -->
+      <div class="card">
+        <div class="card-accent" style="background: linear-gradient(90deg, #58a6ff, #1f6feb);"></div>
+        <h3>Detached</h3>
+        <div class="type-badge" style="background:rgba(88,166,255,0.15);color:#58a6ff;">Freehold · D</div>
+        <div class="price-main">£515,000</div>
+        <div class="price-label">Median sold price</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="s-label">Mean</div>
+            <div class="s-value">£507,803</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Sales (36 mo)</div>
+            <div class="s-value">80</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Lower quartile</div>
+            <div class="s-value">£427,625</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Upper quartile</div>
+            <div class="s-value">£574,562</div>
+          </div>
+        </div>
+        <div class="range-bar">
+          <div class="range-fill" style="left:0;width:100%;background:linear-gradient(90deg,rgba(88,166,255,0.3),#58a6ff);"></div>
+          <div class="range-fill" style="left:14%;width:52%;background:rgba(88,166,255,0.6);border-radius:4px;"></div>
+        </div>
+        <div class="range-labels">
+          <span>Min £320k</span>
+          <span>Max £765k</span>
+        </div>
+        <div class="tx-count">Based on <span>80</span> registered transactions</div>
+      </div>
+
+      <!-- Semi-detached -->
+      <div class="card">
+        <div class="card-accent" style="background: linear-gradient(90deg, #3fb950, #2ea043);"></div>
+        <h3>Semi-Detached</h3>
+        <div class="type-badge" style="background:rgba(63,185,80,0.15);color:#3fb950;">Freehold · S</div>
+        <div class="price-main">£339,000</div>
+        <div class="price-label">Median sold price</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="s-label">Mean</div>
+            <div class="s-value">£344,225</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Sales (36 mo)</div>
+            <div class="s-value">40</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Lower quartile</div>
+            <div class="s-value">£285,500</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Upper quartile</div>
+            <div class="s-value">£375,000</div>
+          </div>
+        </div>
+        <div class="range-bar">
+          <div class="range-fill" style="left:0;width:100%;background:linear-gradient(90deg,rgba(63,185,80,0.3),#3fb950);"></div>
+          <div class="range-fill" style="left:23%;width:46%;background:rgba(63,185,80,0.6);border-radius:4px;"></div>
+        </div>
+        <div class="range-labels">
+          <span>Min £200k</span>
+          <span>Max £575k</span>
+        </div>
+        <div class="tx-count">Based on <span>40</span> registered transactions</div>
+      </div>
+
+      <!-- Terraced -->
+      <div class="card">
+        <div class="card-accent" style="background: linear-gradient(90deg, #ffa657, #e09143);"></div>
+        <h3>Terraced</h3>
+        <div class="type-badge" style="background:rgba(255,166,87,0.15);color:#ffa657;">Freehold / Leasehold · T</div>
+        <div class="price-main">£280,000</div>
+        <div class="price-label">Median sold price</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="s-label">Mean</div>
+            <div class="s-value">£294,001</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Sales (36 mo)</div>
+            <div class="s-value">89</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Lower quartile</div>
+            <div class="s-value">£260,650</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Upper quartile</div>
+            <div class="s-value">£338,750</div>
+          </div>
+        </div>
+        <div class="range-bar">
+          <div class="range-fill" style="left:0;width:100%;background:linear-gradient(90deg,rgba(255,166,87,0.3),#ffa657);"></div>
+          <div class="range-fill" style="left:44%;width:35%;background:rgba(255,166,87,0.6);border-radius:4px;"></div>
+        </div>
+        <div class="range-labels">
+          <span>Min £130k</span>
+          <span>Max £430k</span>
+        </div>
+        <div class="tx-count">Based on <span>89</span> registered transactions</div>
+      </div>
+
+      <!-- Flat -->
+      <div class="card">
+        <div class="card-accent" style="background: linear-gradient(90deg, #d2a8ff, #a371f7);"></div>
+        <h3>Flat / Apartment</h3>
+        <div class="type-badge" style="background:rgba(210,168,255,0.15);color:#d2a8ff;">Leasehold · F</div>
+        <div class="price-main">£210,000</div>
+        <div class="price-label">Median sold price</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="s-label">Mean</div>
+            <div class="s-value">£211,363</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Sales (36 mo)</div>
+            <div class="s-value">11</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Lower quartile</div>
+            <div class="s-value">£205,000</div>
+          </div>
+          <div class="stat-item">
+            <div class="s-label">Upper quartile</div>
+            <div class="s-value">£225,000</div>
+          </div>
+        </div>
+        <div class="range-bar">
+          <div class="range-fill" style="left:0;width:100%;background:linear-gradient(90deg,rgba(210,168,255,0.3),#d2a8ff);"></div>
+          <div class="range-fill" style="left:36%;width:40%;background:rgba(210,168,255,0.6);border-radius:4px;"></div>
+        </div>
+        <div class="range-labels">
+          <span>Min £177k</span>
+          <span>Max £255k</span>
+        </div>
+        <div class="tx-count">Based on <span>11</span> registered transactions</div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════ MEDIAN PRICE CHART ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">📊</div>
+      <div>
+        <h2>Median Sold Price Comparison</h2>
+        <p>36-month Land Registry data · BS32 sector</p>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="typeChart" height="80"></canvas>
+    </div>
+  </section>
+
+  <!-- ═══════════════ QUARTERLY TREND ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">📈</div>
+      <div>
+        <h2>Quarterly Price Trend</h2>
+        <p>Median sold prices by quarter · derived from Land Registry transactions</p>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#58a6ff;"></div>
+          Detached
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#ffa657;"></div>
+          Terraced (highest volume)
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#3fb950;"></div>
+          Semi-Detached
+        </div>
+      </div>
+      <canvas id="trendChart" height="100"></canvas>
+    </div>
+  </section>
+
+  <!-- ═══════════════ YoY CHANGE ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">🔺</div>
+      <div>
+        <h2>Year-on-Year Price Growth</h2>
+        <p>Estimated annual growth comparing Year 2 (May 2024–Apr 2025) vs Year 3 (May 2025–May 2026)</p>
+      </div>
+    </div>
+    <div class="trend-grid">
+      <div class="trend-card">
+        <div class="trend-icon" style="background:rgba(88,166,255,0.15);">🏡</div>
+        <div>
+          <div class="t-label">Detached</div>
+          <div class="t-pct up">+8–10%</div>
+          <div class="t-note">£475k → £515k+ median<br>Strong demand, limited supply</div>
+        </div>
+      </div>
+      <div class="trend-card">
+        <div class="trend-icon" style="background:rgba(63,185,80,0.15);">🏘</div>
+        <div>
+          <div class="t-label">Semi-Detached</div>
+          <div class="t-pct stable">+2–4%</div>
+          <div class="t-note">£350k–£380k range<br>Stable mid-market segment</div>
+        </div>
+      </div>
+      <div class="trend-card">
+        <div class="trend-icon" style="background:rgba(255,166,87,0.15);">🏠</div>
+        <div>
+          <div class="t-label">Terraced</div>
+          <div class="t-pct stable">+2–5%</div>
+          <div class="t-note">£270k–£295k typical<br>Healthy first-mover demand</div>
+        </div>
+      </div>
+      <div class="trend-card">
+        <div class="trend-icon" style="background:rgba(210,168,255,0.15);">🏢</div>
+        <div>
+          <div class="t-label">Flats / Apartments</div>
+          <div class="t-pct stable">~Flat</div>
+          <div class="t-note">£205k–£225k range<br>Thin market (11 sales/3 yrs)</div>
+        </div>
+      </div>
+      <div class="trend-card">
+        <div class="trend-icon" style="background:rgba(248,81,73,0.15);">📍</div>
+        <div>
+          <div class="t-label">Overall Market</div>
+          <div class="t-pct up">+5–8%</div>
+          <div class="t-note">Driven by detached premium<br>Broadly above inflation</div>
+        </div>
+      </div>
+      <div class="trend-card">
+        <div class="trend-icon" style="background:rgba(255,212,0,0.12);">📅</div>
+        <div>
+          <div class="t-label">3-Year Compound</div>
+          <div class="t-pct up">+15–22%</div>
+          <div class="t-note">May 2023 → May 2026<br>Detached strongest growth</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════ BEDROOMS ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">🛏</div>
+      <div>
+        <h2>Prices by Bedroom Count</h2>
+        <p>Current Rightmove asking prices (May 2026) · BS32 / Bradley Stoke area</p>
+      </div>
+    </div>
+    <div class="beds-grid">
+
+      <div class="beds-card">
+        <div class="beds-card-header">
+          <div class="beds-icon" style="background:rgba(88,166,255,0.2);color:#58a6ff;">4</div>
+          <div>
+            <h3>4-Bedroom Homes</h3>
+            <p>Most popular family size in Bradley Stoke</p>
+          </div>
+        </div>
+        <div class="beds-rows">
+          <div class="beds-row">
+            <div class="br-type">
+              Detached
+              <small>Largest segment · inc. garage</small>
+            </div>
+            <div class="br-price">
+              £475k–£750k
+              <small>Typical: £510k–£590k</small>
+            </div>
+          </div>
+          <div class="beds-row">
+            <div class="br-type">
+              Semi-Detached
+              <small>Many on Pursey Dr, Meadow Way</small>
+            </div>
+            <div class="br-price">
+              £415k–£530k
+              <small>Typical: £440k–£500k</small>
+            </div>
+          </div>
+          <div class="beds-row">
+            <div class="br-type">
+              Town House / Terraced
+              <small>3-storey layouts</small>
+            </div>
+            <div class="br-price">
+              £420k–£500k
+              <small>Typical: £430k–£465k</small>
+            </div>
+          </div>
+          <div class="beds-row">
+            <div class="br-type">
+              Link Detached
+              <small>Good value option</small>
+            </div>
+            <div class="br-price">
+              £430k–£480k
+              <small>Typical: £450k–£470k</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="beds-card">
+        <div class="beds-card-header">
+          <div class="beds-icon" style="background:rgba(63,185,80,0.2);color:#3fb950;">3</div>
+          <div>
+            <h3>3-Bedroom Homes</h3>
+            <p>High turnover · strong first-buyer demand</p>
+          </div>
+        </div>
+        <div class="beds-rows">
+          <div class="beds-row">
+            <div class="br-type">
+              Detached
+              <small>Great Meadow Rd, Arden Close</small>
+            </div>
+            <div class="br-price">
+              £415k–£520k
+              <small>Typical: £450k–£490k</small>
+            </div>
+          </div>
+          <div class="beds-row">
+            <div class="br-type">
+              Semi-Detached
+              <small>New build premium applies</small>
+            </div>
+            <div class="br-price">
+              £485k–£510k
+              <small>Typical: £495k–£505k</small>
+            </div>
+          </div>
+          <div class="beds-row">
+            <div class="br-type">
+              End of Terrace
+              <small>Character homes, Stoke Gifford</small>
+            </div>
+            <div class="br-price">
+              £425k–£555k
+              <small>Premium for corner / EoT</small>
+            </div>
+          </div>
+          <div class="beds-row">
+            <div class="br-type">
+              Bungalow
+              <small>Meadow Way, Brake Close</small>
+            </div>
+            <div class="br-price">
+              £415k–£455k
+              <small>Typical: £425k–£450k</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="beds-card">
+        <div class="beds-card-header">
+          <div class="beds-icon" style="background:rgba(255,166,87,0.2);color:#ffa657;">2</div>
+          <div>
+            <h3>2-Bedroom Homes</h3>
+            <p>Predominantly leasehold flats in BS32</p>
+          </div>
+        </div>
+        <div class="beds-rows">
+          <div class="beds-row">
+            <div class="br-type">
+              Flat / Apartment
+              <small>Hornbeam Close, Snowberry Close</small>
+            </div>
+            <div class="br-price">
+              £177k–£255k
+              <small>Sold: median £210k</small>
+            </div>
+          </div>
+          <div class="beds-row">
+            <div class="br-type">
+              Terraced / Small house
+              <small>Leasehold terraced included</small>
+            </div>
+            <div class="br-price">
+              £200k–£230k
+              <small>Leasehold typically lower</small>
+            </div>
+          </div>
+          <div class="beds-row">
+            <div class="br-type">
+              Detached (rare)
+              <small>Stoke Gifford village cottages</small>
+            </div>
+            <div class="br-price">
+              £550k–£650k
+              <small>Heritage / village premium</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════ BEDROOM CHART ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">📉</div>
+      <div>
+        <h2>Asking Price by Bedrooms (Current)</h2>
+        <p>Rightmove listings · Bradley Stoke & surrounding BS32 area · May 2026</p>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="bedsChart" height="90"></canvas>
+    </div>
+  </section>
+
+  <!-- ═══════════════ RECENT LISTINGS ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">🔑</div>
+      <div>
+        <h2>Recent Rightmove Listings (Active)</h2>
+        <p>Current properties for sale · May 2026 · within 1 mile of BS32 8AZ</p>
+      </div>
+    </div>
+    <div class="chart-wrap" style="padding: 0; overflow: hidden;">
+      <table class="listings-table">
+        <thead>
+          <tr>
+            <th>Address</th>
+            <th>Type</th>
+            <th>Beds</th>
+            <th>Asking Price</th>
+            <th>Agent</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Champs Sur Marne, Bradley Stoke, BS32 9BJ</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>5</td>
+            <td class="price-cell">£950,000</td>
+            <td>eXp UK South West</td>
+          </tr>
+          <tr>
+            <td>Crofters Walk, Bradley Stoke, BS32 9BH</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>4</td>
+            <td class="price-cell">£740,000</td>
+            <td>eXp UK South West</td>
+          </tr>
+          <tr>
+            <td>Pursey Drive, Bradley Stoke, BS32</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>4</td>
+            <td class="price-cell">£575,000</td>
+            <td>TAUK</td>
+          </tr>
+          <tr>
+            <td>Crystal Way, Bradley Stoke, Bristol</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>4</td>
+            <td class="price-cell">£525,000</td>
+            <td>Ocean Bradley Stoke</td>
+          </tr>
+          <tr>
+            <td>The Worthys, Bradley Stoke, BS32</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>4</td>
+            <td class="price-cell">£525,000</td>
+            <td>Keller Williams</td>
+          </tr>
+          <tr>
+            <td>Tarragon Place, Bradley Stoke, BS32 8TP</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>4</td>
+            <td class="price-cell">£499,950</td>
+            <td>R&amp;G Property</td>
+          </tr>
+          <tr>
+            <td>Little Meadow, Bradley Stoke, Bristol</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>4</td>
+            <td class="price-cell">£475,000</td>
+            <td>Connells</td>
+          </tr>
+          <tr>
+            <td>Bush Avenue, Little Stoke, Bristol BS34</td>
+            <td><span class="tag tag-semi">Semi-Det</span></td>
+            <td>4</td>
+            <td class="price-cell">£525,000</td>
+            <td>The Property Experts</td>
+          </tr>
+          <tr>
+            <td>Smithcourt Drive, Little Stoke, BS34</td>
+            <td><span class="tag tag-semi">Semi-Det</span></td>
+            <td>4</td>
+            <td class="price-cell">£415,000</td>
+            <td>Taylors Estate Agents</td>
+          </tr>
+          <tr>
+            <td>Belmont Drive, Stoke Gifford, Bristol</td>
+            <td><span class="tag tag-semi">Semi-Det</span></td>
+            <td>4</td>
+            <td class="price-cell">£425,000</td>
+            <td>Ocean Bradley Stoke</td>
+          </tr>
+          <tr>
+            <td>Lavender Way, Bradley Stoke, BS32</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>3</td>
+            <td class="price-cell">£450,000</td>
+            <td>Taylors Estate Agents</td>
+          </tr>
+          <tr>
+            <td>Shiels Drive, Bradley Stoke, BS32</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>3</td>
+            <td class="price-cell">£475,000</td>
+            <td>West Coast Properties</td>
+          </tr>
+          <tr>
+            <td>Long Close, Bradley Stoke, BS32</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>3</td>
+            <td class="price-cell">£425,000</td>
+            <td>CJ Hole Bradley Stoke</td>
+          </tr>
+          <tr>
+            <td>Brake Close, Bradley Stoke, BS32</td>
+            <td><span class="tag tag-det">Bungalow</span></td>
+            <td>3</td>
+            <td class="price-cell">£450,000</td>
+            <td>CJ Hole Bradley Stoke</td>
+          </tr>
+          <tr>
+            <td>Kings Drive, Stoke Gifford, Bristol</td>
+            <td><span class="tag tag-semi">Semi-Det</span></td>
+            <td>4</td>
+            <td class="price-cell">£430,000</td>
+            <td>Allen &amp; Harris</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════ RECENT SALES ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">✅</div>
+      <div>
+        <h2>Notable Recent Sold Prices (2025–2026)</h2>
+        <p>Land Registry confirmed transactions · BS32 sector</p>
+      </div>
+    </div>
+    <div class="chart-wrap" style="padding: 0; overflow: hidden;">
+      <table class="listings-table">
+        <thead>
+          <tr>
+            <th>Address</th>
+            <th>Type</th>
+            <th>Date</th>
+            <th>Sold Price</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>11 The Spinney, Bradley Stoke, BS32 8ES</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>Feb 2026</td>
+            <td class="price-cell">£745,000</td>
+          </tr>
+          <tr>
+            <td>1 The Crunnis, Bradley Stoke, BS32 8AD</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>Feb 2026</td>
+            <td class="price-cell">£695,000</td>
+          </tr>
+          <tr>
+            <td>2 The Willows, Bradley Stoke, BS32 8HJ</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>Mar 2026</td>
+            <td class="price-cell">£645,000</td>
+          </tr>
+          <tr>
+            <td>20 The Spinney, Bradley Stoke, BS32 8ES</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>Feb 2025</td>
+            <td class="price-cell">£665,000</td>
+          </tr>
+          <tr>
+            <td>4 Sages Mead, Bradley Stoke, BS32 8ER</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>Feb 2025</td>
+            <td class="price-cell">£765,000</td>
+          </tr>
+          <tr>
+            <td>61 Sherbourne Avenue, Bradley Stoke, BS32 8BB</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>Oct 2025</td>
+            <td class="price-cell">£600,000</td>
+          </tr>
+          <tr>
+            <td>30 Brake Close, Bradley Stoke, BS32 8BA</td>
+            <td><span class="tag tag-det">Detached</span></td>
+            <td>Jun 2025</td>
+            <td class="price-cell">£622,000</td>
+          </tr>
+          <tr>
+            <td>2 Teasel Mead, Bradley Stoke, BS32 8EY</td>
+            <td><span class="tag tag-semi">Semi-Det</span></td>
+            <td>Oct 2025</td>
+            <td class="price-cell">£507,000</td>
+          </tr>
+          <tr>
+            <td>35 Robbins Close, Bradley Stoke, BS32 8AS</td>
+            <td><span class="tag tag-semi">Semi-Det</span></td>
+            <td>Jun 2025</td>
+            <td class="price-cell">£440,000</td>
+          </tr>
+          <tr>
+            <td>15 Snowberry Close, Bradley Stoke, BS32 8GB</td>
+            <td><span class="tag tag-ter">Terraced</span></td>
+            <td>Mar 2026</td>
+            <td class="price-cell">£362,500</td>
+          </tr>
+          <tr>
+            <td>18 Long Close, Bradley Stoke, BS32 8BG</td>
+            <td><span class="tag tag-ter">Terraced</span></td>
+            <td>Jan 2026</td>
+            <td class="price-cell">£425,000</td>
+          </tr>
+          <tr>
+            <td>72 Hornbeam Close, Bradley Stoke, BS32 8FD</td>
+            <td><span class="tag tag-ter">Terraced</span></td>
+            <td>Feb 2025</td>
+            <td class="price-cell">£430,000</td>
+          </tr>
+          <tr>
+            <td>26 Breaches Gate, Bradley Stoke, BS32 8AZ</td>
+            <td><span class="tag tag-ter">Terraced</span></td>
+            <td>Feb 2025</td>
+            <td class="price-cell">£276,500</td>
+          </tr>
+          <tr>
+            <td>28 Breaches Gate, Bradley Stoke, BS32 8AZ</td>
+            <td><span class="tag tag-ter">Terraced</span></td>
+            <td>Sep 2025</td>
+            <td class="price-cell">£242,500</td>
+          </tr>
+          <tr>
+            <td>18 Snowberry Close, Bradley Stoke, BS32 8GB</td>
+            <td><span class="tag tag-flat">Flat</span></td>
+            <td>Nov 2024</td>
+            <td class="price-cell">£255,000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ═══════════════ KEY OBSERVATIONS ═══════════════ -->
+  <section>
+    <div class="section-header">
+      <div class="section-icon">💡</div>
+      <div>
+        <h2>Key Market Observations</h2>
+        <p>Insights from 220 sold transactions and 40+ active listings</p>
+      </div>
+    </div>
+    <div class="obs-list">
+      <div class="obs-item">
+        <div class="obs-num">1</div>
+        <div>
+          <h4>Detached Properties Leading Growth</h4>
+          <p>Detached homes in BS32 have seen the strongest appreciation (+8–10% YoY), driven by school catchment premiums (BSCS), limited stock and strong out-of-city demand. Premium streets like The Spinney and Sages Mead command £650k–£765k.</p>
+        </div>
+      </div>
+      <div class="obs-item">
+        <div class="obs-num">2</div>
+        <div>
+          <h4>Bailey's Court Catchment Premium</h4>
+          <p>Properties within the Bailey's Court Primary School catchment (Breaches Gate area, BS32 8AZ) sell quickly and at a premium. Terraced homes on Breaches Gate itself sold for £242k–£277k in 2024–25. School proximity adds measurable value.</p>
+        </div>
+      </div>
+      <div class="obs-item">
+        <div class="obs-num">3</div>
+        <div>
+          <h4>Terraced Market is Stable but Active</h4>
+          <p>With 89 sales in 36 months, terraced homes are the most liquid segment. Typical prices £260k–£340k for freehold. Leasehold terraced (Great Meadow Road) sell at a discount: £200k–£226k. Price growth is modest but steady at +2–5%.</p>
+        </div>
+      </div>
+      <div class="obs-item">
+        <div class="obs-num">4</div>
+        <div>
+          <h4>Semi-Detached: The Value Sweet Spot</h4>
+          <p>Semi-detached homes offer good value at a median £339k. Properties on Long Close, Berkeley Mead and Diana Gardens represent strong family homes. Upper quartile reaches £375k for larger/improved semis on popular roads.</p>
+        </div>
+      </div>
+      <div class="obs-item">
+        <div class="obs-num">5</div>
+        <div>
+          <h4>Flat Market Is Thin</h4>
+          <p>Only 11 flat sales in 36 months (all leasehold), concentrated in Hornbeam Close and Snowberry Close. Prices are tightly clustered £177k–£255k. Limited rental demand data available but yields likely 4–5% gross given Bristol rental levels.</p>
+        </div>
+      </div>
+      <div class="obs-item">
+        <div class="obs-num">6</div>
+        <div>
+          <h4>New Build Premium Exists</h4>
+          <p>Taylor Wimpey's Stoke Rise development (Stoke Gifford Bypass) lists 3-bed semi from £485k and 4-bed detached from £590k–£620k — significantly above resale equivalents, reflecting new-build and NHBC warranty premiums.</p>
+        </div>
+      </div>
+      <div class="obs-item">
+        <div class="obs-num">7</div>
+        <div>
+          <h4>3-Year Compound Growth ~15–22%</h4>
+          <p>Comparing mid-2023 baseline transactions to current 2026 prices, detached homes have risen approximately 15–22% over three years. Terraced homes show lower but meaningful growth of around 8–12% over the same period.</p>
+        </div>
+      </div>
+      <div class="obs-item">
+        <div class="obs-num">8</div>
+        <div>
+          <h4>Best Value Streets (BS32 8AZ Area)</h4>
+          <p>Breaches Gate, Berkeley Mead and Watch Elm Close offer the best entry-level pricing for terraced homes (£202k–£285k). Pursey Drive, Meadow Way and Diana Gardens are premium roads for detached buyers (£470k–£645k).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /.main -->
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<div class="footer">
+  <p>Data sources: <strong>HM Land Registry Price Paid Data</strong> (Crown copyright) · <strong>Rightmove</strong> active listings · May 2026</p>
+  <p style="margin-top:6px;">Report covers BS32 postcode sector · Centre point: Bailey's Court Primary School, Breaches Gate, Bradley Stoke, BS32 8AZ</p>
+  <p style="margin-top:6px;color:#444d56;">This report is for informational purposes only and does not constitute financial or property investment advice.</p>
+</div>
+
+<!-- ═══════════════ CHARTS ═══════════════ -->
+<script>
+  const chartDefaults = {
+    responsive: true,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#1c2330',
+        borderColor: '#30363d',
+        borderWidth: 1,
+        titleColor: '#f0f6fc',
+        bodyColor: '#8b949e',
+        callbacks: {
+          label: ctx => ' £' + ctx.parsed.y.toLocaleString()
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { color: 'rgba(48,54,61,0.5)' },
+        ticks: { color: '#8b949e', font: { size: 12 } }
+      },
+      y: {
+        grid: { color: 'rgba(48,54,61,0.5)' },
+        ticks: {
+          color: '#8b949e',
+          font: { size: 12 },
+          callback: v => '£' + (v/1000).toFixed(0) + 'k'
+        }
+      }
+    }
+  };
+
+  /* ── 1. Property Type Bar Chart ── */
+  new Chart(document.getElementById('typeChart'), {
+    type: 'bar',
+    data: {
+      labels: ['Detached', 'Semi-Detached', 'Terraced', 'Flat / Apartment'],
+      datasets: [
+        {
+          label: 'Median',
+          data: [515000, 339000, 280000, 210000],
+          backgroundColor: ['rgba(88,166,255,0.7)', 'rgba(63,185,80,0.7)', 'rgba(255,166,87,0.7)', 'rgba(210,168,255,0.7)'],
+          borderColor: ['#58a6ff', '#3fb950', '#ffa657', '#d2a8ff'],
+          borderWidth: 2,
+          borderRadius: 8,
+          barPercentage: 0.5
+        },
+        {
+          label: 'Mean',
+          data: [507803, 344225, 294001, 211363],
+          backgroundColor: ['rgba(88,166,255,0.25)', 'rgba(63,185,80,0.25)', 'rgba(255,166,87,0.25)', 'rgba(210,168,255,0.25)'],
+          borderColor: ['rgba(88,166,255,0.6)', 'rgba(63,185,80,0.6)', 'rgba(255,166,87,0.6)', 'rgba(210,168,255,0.6)'],
+          borderWidth: 2,
+          borderRadius: 8,
+          barPercentage: 0.5
+        }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: {
+        ...chartDefaults.plugins,
+        legend: {
+          display: true,
+          labels: { color: '#8b949e', font: { size: 12 }, boxWidth: 12, boxHeight: 12 }
+        },
+        tooltip: {
+          ...chartDefaults.plugins.tooltip,
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: £${ctx.parsed.y.toLocaleString()}` }
+        }
+      }
+    }
+  });
+
+  /* ── 2. Quarterly Trend Line Chart ── */
+  const qLabels = ['Q3\'23','Q4\'23','Q1\'24','Q2\'24','Q3\'24','Q4\'24','Q1\'25','Q2\'25','Q3\'25','Q4\'25','Q1\'26'];
+  new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+      labels: qLabels,
+      datasets: [
+        {
+          label: 'Detached',
+          data: [null, null, null, 485000, 456000, 412000, 570000, 475000, 524000, 510000, 670000],
+          borderColor: '#58a6ff',
+          backgroundColor: 'rgba(88,166,255,0.1)',
+          tension: 0.4,
+          pointRadius: 5,
+          pointBackgroundColor: '#58a6ff',
+          fill: false,
+          borderWidth: 2.5
+        },
+        {
+          label: 'Terraced',
+          data: [290000, 297000, 299000, 275000, 285000, 270000, 290000, 261000, 285000, 270000, 293000],
+          borderColor: '#ffa657',
+          backgroundColor: 'rgba(255,166,87,0.1)',
+          tension: 0.4,
+          pointRadius: 5,
+          pointBackgroundColor: '#ffa657',
+          fill: false,
+          borderWidth: 2.5
+        },
+        {
+          label: 'Semi-Detached',
+          data: [null, null, 313000, 330000, 338000, 280000, 360000, 361000, 355000, 340000, 375000],
+          borderColor: '#3fb950',
+          backgroundColor: 'rgba(63,185,80,0.1)',
+          tension: 0.4,
+          pointRadius: 5,
+          pointBackgroundColor: '#3fb950',
+          fill: false,
+          borderWidth: 2.5,
+          borderDash: [5, 3]
+        }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      plugins: {
+        ...chartDefaults.plugins,
+        legend: {
+          display: true,
+          labels: { color: '#8b949e', font: { size: 12 }, boxWidth: 12, boxHeight: 12 }
+        },
+        tooltip: {
+          ...chartDefaults.plugins.tooltip,
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: £${ctx.parsed.y ? ctx.parsed.y.toLocaleString() : 'N/A'}` }
+        }
+      }
+    }
+  });
+
+  /* ── 3. Bedrooms Bar Chart ── */
+  new Chart(document.getElementById('bedsChart'), {
+    type: 'bar',
+    data: {
+      labels: ['4-bed Detached', '4-bed Semi', '4-bed Town House', '3-bed Detached', '3-bed Semi', '3-bed Bungalow', '2-bed Flat'],
+      datasets: [
+        {
+          label: 'Typical asking price',
+          data: [550000, 470000, 447500, 465000, 500000, 437500, 210000],
+          backgroundColor: [
+            'rgba(88,166,255,0.75)','rgba(88,166,255,0.5)',
+            'rgba(88,166,255,0.35)',
+            'rgba(63,185,80,0.75)','rgba(63,185,80,0.5)',
+            'rgba(255,166,87,0.6)',
+            'rgba(210,168,255,0.75)'
+          ],
+          borderColor: [
+            '#58a6ff','rgba(88,166,255,0.8)','rgba(88,166,255,0.6)',
+            '#3fb950','rgba(63,185,80,0.8)',
+            '#ffa657',
+            '#d2a8ff'
+          ],
+          borderWidth: 2,
+          borderRadius: 8,
+          barPercentage: 0.6
+        }
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      indexAxis: 'y',
+      scales: {
+        x: {
+          grid: { color: 'rgba(48,54,61,0.5)' },
+          ticks: { color: '#8b949e', font: { size: 12 }, callback: v => '£' + (v/1000).toFixed(0) + 'k' }
+        },
+        y: {
+          grid: { color: 'rgba(48,54,61,0.5)' },
+          ticks: { color: '#8b949e', font: { size: 12 } }
+        }
+      },
+      plugins: {
+        ...chartDefaults.plugins,
+        tooltip: {
+          ...chartDefaults.plugins.tooltip,
+          callbacks: { label: ctx => ` Typical: £${ctx.parsed.x.toLocaleString()}` }
+        }
+      }
+    }
+  });
+</script>
+</body>
+</html>
